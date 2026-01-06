@@ -1,0 +1,1744 @@
+<html lang="fr"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Made For It</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin="" src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin="" src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --clover: #42dd81;
+            --peaks: #ff7843;
+            --arch: #ff8df4;
+            --diamond: #3317ff;
+            --bg: #050505;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: #ffffff;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-display {
+            font-family: 'Syne', sans-serif;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animate-float-delayed { animation: float 7s ease-in-out infinite 1s; }
+        .animate-float-delayed-2 { animation: float 8s ease-in-out infinite 2s; }
+        .animate-float-delayed-3 { animation: float 9s ease-in-out infinite 3s; }
+        .animate-fade-up { animation: fade-in-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .spin-slow { animation: spin-slow 20s linear infinite; }
+
+        /* Noise Texture */
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Utilities */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .input-glass {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+        .input-glass:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .option-card {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .option-card:active {
+            transform: scale(0.98);
+        }
+
+        ::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="min-h-screen bg-black text-white selection:bg-[#42dd81] selection:text-black">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS & SHAPES ---
+        
+        const CloverShape = ({ className, color = "currentColor", style }) => (
+            <svg viewBox="0 0 100 100" className={className} style={style}>
+                <circle cx="30" cy="30" r="28" fill={color} />
+                <circle cx="70" cy="30" r="28" fill={color} />
+                <circle cx="30" cy="70" r="28" fill={color} />
+                <circle cx="70" cy="70" r="28" fill={color} />
+            </svg>
+        );
+
+        const PeaksShape = ({ className, color = "currentColor", style }) => (
+            <svg viewBox="0 0 100 100" className={className} style={style}>
+                <path d="M5,95 L25,5 L45,95" fill={color} />
+                <path d="M30,95 L50,5 L70,95" fill={color} />
+                <path d="M55,95 L75,5 L95,95" fill={color} />
+            </svg>
+        );
+
+        const ArchShape = ({ className, color = "currentColor", style }) => (
+            <svg viewBox="0 0 100 100" className={className} style={style}>
+                <path d="M10,10 H90 V60 A40,40 0 0,1 10,60 Z" fill={color} />
+            </svg>
+        );
+
+        const DiamondShape = ({ className, color = "currentColor", style }) => (
+            <svg viewBox="0 0 100 100" className={className} style={style}>
+                <path d="M50 10 C50 10 65 35 90 50 C65 65 50 90 50 90 C50 90 35 65 10 50 C35 35 50 10 50 10 Z" fill={color} />
+            </svg>
+        );
+
+        // --- DATA ---
+        const QUESTIONS = [
+            // Q1 - ENGAGEMENT (entrée douce, facile)
+            {
+                id: 'feeling',
+                question: "Aujourd'hui, dans ton travail (ou tes études), tu te sens surtout :",
+                options: [
+                    { id: 'clover', text: "À l'aise, mais pas stimulé", archetype: 'clover' },
+                    { id: 'peaks', text: "Sous pression, souvent en tension", archetype: 'peaks' },
+                    { id: 'arch', text: "Motivé, mais dispersé", archetype: 'arch' },
+                    { id: 'diamond', text: "Impliqué, mais bridé", archetype: 'diamond' }
+                ]
+            },
+            // Q2 - ÉNERGIE (positif, ce qui motive)
+            {
+                id: 'energy',
+                question: "Ce qui te donne le plus d'énergie au quotidien, c'est :",
+                options: [
+                    { id: 'clover', text: "Te sentir utile et aligné", archetype: 'clover' },
+                    { id: 'peaks', text: "Gagner, progresser, avancer", archetype: 'peaks' },
+                    { id: 'arch', text: "Découvrir, apprendre, créer", archetype: 'arch' },
+                    { id: 'diamond', text: "Résoudre des problèmes complexes", archetype: 'diamond' }
+                ]
+            },
+            // Q3 - FONCTIONNEMENT (comportemental)
+            {
+                id: 'workflow',
+                question: "Quand tu travailles bien, tu es plutôt quelqu'un qui :",
+                options: [
+                    { id: 'clover', text: "Avance à son rythme, de façon constante", archetype: 'clover' },
+                    { id: 'peaks', text: "Prend les devants et décide vite", archetype: 'peaks' },
+                    { id: 'arch', text: "Explore, teste, change souvent", archetype: 'arch' },
+                    { id: 'diamond', text: "Analyse, structure, optimise", archetype: 'diamond' }
+                ]
+            },
+            // Q4 - ÉQUIPE (social)
+            {
+                id: 'team',
+                question: "Dans un projet en équipe, tu es plutôt celui/celle qui :",
+                options: [
+                    { id: 'clover', text: "S'assure que tout le monde est aligné sur le sens", archetype: 'clover' },
+                    { id: 'peaks', text: "Prend le lead et pousse l'équipe", archetype: 'peaks' },
+                    { id: 'arch', text: "Apporte les idées créatives", archetype: 'arch' },
+                    { id: 'diamond', text: "Structure et organise le travail", archetype: 'diamond' }
+                ]
+            },
+            // Q5 - DÉCISION (cognitif)
+            {
+                id: 'decision',
+                question: "Quand tu dois prendre une décision importante, tu as tendance à :",
+                options: [
+                    { id: 'clover', text: "Écouter ton intuition et ce qui te semble juste", archetype: 'clover' },
+                    { id: 'peaks', text: "Décider vite et ajuster après", archetype: 'peaks' },
+                    { id: 'arch', text: "Explorer toutes les options possibles", archetype: 'arch' },
+                    { id: 'diamond', text: "Analyser les données avant de trancher", archetype: 'diamond' }
+                ]
+            },
+            // Q6 - CHANGEMENT (adaptabilité)
+            {
+                id: 'change',
+                question: "Face à un imprévu ou un changement soudain, tu :",
+                options: [
+                    { id: 'clover', text: "Te demandes si ça a encore du sens pour toi", archetype: 'clover' },
+                    { id: 'peaks', text: "Vois ça comme un défi à relever", archetype: 'peaks' },
+                    { id: 'arch', text: "T'adaptes facilement, voire tu t'en réjouis", archetype: 'arch' },
+                    { id: 'diamond', text: "Analyses la situation avant de réagir", archetype: 'diamond' }
+                ]
+            },
+            // Q7 - FRICTION (point de douleur)
+            {
+                id: 'friction',
+                question: "Ce qui te fatigue le PLUS dans ce que tu fais actuellement, c'est :",
+                options: [
+                    { id: 'clover', text: "Le manque de sens", archetype: 'clover' },
+                    { id: 'peaks', text: "La pression et les attentes", archetype: 'peaks' },
+                    { id: 'arch', text: "La routine", archetype: 'arch' },
+                    { id: 'diamond', text: "Le flou et l'incertitude", archetype: 'diamond' }
+                ]
+            },
+            // Q8 - SUCCÈS (valeurs profondes)
+            {
+                id: 'success',
+                question: "Pour toi, réussir sa vie professionnelle c'est avant tout :",
+                options: [
+                    { id: 'clover', text: "Faire quelque chose qui a du sens", archetype: 'clover' },
+                    { id: 'peaks', text: "Atteindre tes objectifs et être reconnu", archetype: 'peaks' },
+                    { id: 'arch', text: "Avoir la liberté de faire ce que tu veux", archetype: 'arch' },
+                    { id: 'diamond', text: "Maîtriser ton domaine et être compétent", archetype: 'diamond' }
+                ]
+            },
+            // Q9 - PEUR (pic émotionnel)
+            {
+                id: 'fear',
+                question: "Si rien ne change dans les 2 prochaines années, tu as surtout peur de :",
+                options: [
+                    { id: 'clover', text: "Perdre le sens de ce que tu fais", archetype: 'clover' },
+                    { id: 'peaks', text: "T'épuiser ou stagner", archetype: 'peaks' },
+                    { id: 'arch', text: "Passer à côté de ta vraie vie", archetype: 'arch' },
+                    { id: 'diamond', text: "Ne jamais atteindre ton plein potentiel", archetype: 'diamond' }
+                ]
+            },
+            // Q10 - VERDICT (prépare au paywall)
+            {
+                id: 'verdict',
+                question: "Au fond, ce que tu veux vraiment savoir, c'est :",
+                options: [
+                    { id: 'clover', text: "Si ce que tu fais a vraiment du sens pour toi", archetype: 'clover' },
+                    { id: 'peaks', text: "Si tu es à la bonne place", archetype: 'peaks' },
+                    { id: 'arch', text: "Si tu exploites vraiment ton potentiel", archetype: 'arch' },
+                    { id: 'diamond', text: "Si tu es fait pour autre chose", archetype: 'diamond' }
+                ]
+            }
+        ];
+
+        const COLORS = {
+            clover: '#42dd81',
+            peaks: '#ff7843',
+            arch: '#ff8df4',
+            diamond: '#3317ff'
+        };
+
+        // --- ARCHETYPES DATA ---
+        const ARCHETYPES = {
+            clover: {
+                name: "Le Clover",
+                emoji: "🍀",
+                tagline: "Tu cherches du sens, pas du succès.",
+                description: "Tu n'es pas fait pour la course effrénée. Ce qui te motive vraiment, c'est de sentir que ce que tu fais compte. Tu as besoin d'alignement entre tes valeurs et ton quotidien. Sans ça, même le meilleur job du monde te semblera vide.",
+                strengths: [
+                    "Tu sais naturellement ce qui est juste pour toi",
+                    "Tu es constant et fiable quand tu crois en ce que tu fais",
+                    "Tu inspires confiance par ton authenticité",
+                    "Tu ne te laisses pas distraire par le superficiel"
+                ],
+                frictions: [
+                    "Les environnements superficiels t'épuisent",
+                    "Tu peux stagner si tu attends le « moment parfait »",
+                    "Tu supportes mal l'incohérence des autres",
+                    "Tu risques de t'ennuyer si rien ne te stimule intellectuellement"
+                ],
+                advice: "Arrête de chercher LE métier parfait. Cherche plutôt un environnement qui respecte ton rythme et tes valeurs. Le reste suivra.",
+                kryptonite: "L'absurdité. Quand on te demande de faire quelque chose qui n'a aucun sens à tes yeux, tu perds toute énergie.",
+                mantra: "Je n'ai pas besoin de prouver ma valeur. Je dois juste rester aligné.",
+                careers: [
+                    { name: "Consultant indépendant", score: 92, description: "Tu accompagnes des entreprises sur des projets alignés avec tes valeurs. Autonomie totale.", salary: "45-90k€", type: "freelance", icon: "briefcase" },
+                    { name: "Coach / Formateur", score: 88, description: "Tu transmets et aides les autres à grandir. Impact humain direct et mesurable.", salary: "35-70k€", type: "freelance", icon: "users" },
+                    { name: "Responsable RSE / Impact", score: 85, description: "Tu portes les sujets qui ont du sens au sein d'une organisation.", salary: "50-80k€", type: "salarie", icon: "leaf" },
+                    { name: "Artisan / Créateur", score: 84, description: "Tu crées quelque chose de tangible, de tes mains. Connexion directe à ton travail.", salary: "25-60k€", type: "entrepreneur", icon: "hammer" },
+                    { name: "Thérapeute / Accompagnant", score: 82, description: "Tu aides les gens à aller mieux. Relation humaine profonde.", salary: "40-80k€", type: "freelance", icon: "heart" },
+                    { name: "Entrepreneur social", score: 80, description: "Tu crées une entreprise qui résout un vrai problème de société.", salary: "30-100k€", type: "entrepreneur", icon: "rocket" },
+                    { name: "Chargé de mission associatif", score: 78, description: "Tu travailles pour une cause qui te dépasse.", salary: "28-45k€", type: "salarie", icon: "heart" }
+                ],
+                skills: ["Écoute active", "Communication authentique", "Médiation", "Vision long-terme", "Intelligence émotionnelle"],
+                sectors: ["ESS & Impact", "Bien-être", "Éducation", "Santé", "Environnement", "Artisanat"],
+                avoid: ["Open spaces bruyants", "Objectifs purement financiers", "Management agressif", "Bullshit corporate"],
+                resources: {
+                    books: [
+                        { title: "L'art de l'essentiel", author: "Greg McKeown", description: "Pour apprendre à dire non et te concentrer sur ce qui compte vraiment.", cover: "📕" },
+                        { title: "Reinventing Organizations", author: "Frédéric Laloux", description: "Découvre les organisations qui fonctionnent différemment, avec du sens.", cover: "📗" },
+                        { title: "Man's Search for Meaning", author: "Viktor Frankl", description: "Le livre fondateur sur la quête de sens. Indispensable.", cover: "📘" },
+                        { title: "Ikigai", author: "Héctor García", description: "La philosophie japonaise pour trouver ta raison d'être.", cover: "📙" }
+                    ],
+                    podcasts: [
+                        { title: "Génération Do It Yourself", host: "Matthieu Stefani", description: "Parcours inspirants de personnes qui ont osé." },
+                        { title: "Change ma vie", host: "Clotilde Dusoulier", description: "Outils concrets pour transformer ta vie." },
+                        { title: "Vlan!", host: "Grégory Pouy", description: "Réflexions profondes sur le sens et la société." }
+                    ],
+                    videos: [
+                        { title: "Start with Why", channel: "Simon Sinek", description: "Pourquoi le sens est la clé de tout." },
+                        { title: "The Power of Vulnerability", channel: "Brené Brown", description: "La vulnérabilité comme force." }
+                    ],
+                    tools: [
+                        { name: "Notion", description: "Organise ta vie et tes projets alignés", icon: "layout" },
+                        { name: "Calendly", description: "Gère tes rendez-vous sans friction", icon: "calendar" },
+                        { name: "Miro", description: "Visualise tes idées et valeurs", icon: "layout-grid" }
+                    ],
+                    communities: [
+                        { name: "Makesense", platform: "Slack", description: "Communauté de l'impact positif" },
+                        { name: "The Shift Project", platform: "LinkedIn", description: "Transition écologique et sens" }
+                    ],
+                    totalValue: "380€"
+                },
+                stats: { percentage: 18, rarest: false },
+                actionPlan: [
+                    { day: 1, title: "Identifie tes 3 valeurs non-négociables", description: "Écris les 3 choses sans lesquelles tu ne peux pas être heureux au travail." },
+                    { day: 2, title: "Audit de ton quotidien", description: "Note chaque activité de ta journée et évalue si elle est alignée (✓) ou non (✗) avec tes valeurs." },
+                    { day: 3, title: "La question du sens", description: "Demande-toi : 'Si l'argent n'existait pas, qu'est-ce que je ferais quand même ?'" },
+                    { day: 4, title: "Identifie les irritants", description: "Liste les 5 choses qui t'énervent le plus dans ton travail actuel." },
+                    { day: 5, title: "Trouve tes modèles", description: "Trouve 3 personnes qui vivent de façon alignée avec leurs valeurs. Étudie leur parcours." },
+                    { day: 6, title: "Le premier pas", description: "Identifie UNE action concrète que tu pourrais faire cette semaine pour te rapprocher de l'alignement." },
+                    { day: 7, title: "L'engagement", description: "Écris une lettre à toi-même décrivant la vie que tu veux dans 2 ans. Sois précis." }
+                ]
+            },
+            peaks: {
+                name: "Le Peaks",
+                emoji: "⛰️",
+                tagline: "Tu vises le sommet, mais à quel prix ?",
+                description: "Tu es un compétiteur né. Tu aimes les défis, la pression, et tu veux prouver ce que tu vaux. Mais attention : ta force peut devenir ta faiblesse si tu ne sais pas quand t'arrêter. Tu risques l'épuisement.",
+                strengths: [
+                    "Tu prends des décisions rapidement",
+                    "Tu performes sous pression",
+                    "Tu inspires et entraînes les autres",
+                    "Tu ne recules devant rien"
+                ],
+                frictions: [
+                    "Tu peux t'épuiser à vouloir tout contrôler",
+                    "Tu supportes mal l'échec (même temporaire)",
+                    "Tu peux négliger tes proches pour tes objectifs",
+                    "Tu as du mal à déléguer"
+                ],
+                advice: "Tu n'as plus rien à prouver. Apprends à choisir TES batailles, pas celles qu'on t'impose. Ta valeur ne dépend pas de tes résultats.",
+                kryptonite: "L'échec public. Perdre devant les autres te détruit plus que perdre en privé.",
+                mantra: "Je choisis mes batailles. Je ne suis pas obligé de tout gagner.",
+                careers: [
+                    { name: "Entrepreneur / Fondateur", score: 95, description: "Tu crées ta propre entreprise et tu la fais grandir. Le terrain de jeu ultime.", salary: "Variable", type: "entrepreneur", icon: "rocket" },
+                    { name: "Directeur commercial", score: 92, description: "Tu pilotes des équipes de vente et tu écrases les objectifs.", salary: "70-150k€", type: "salarie", icon: "trending-up" },
+                    { name: "Trader / Finance", score: 90, description: "Adrénaline pure. Tu prends des risques calculés pour des gains élevés.", salary: "80-300k€", type: "salarie", icon: "line-chart" },
+                    { name: "Avocat d'affaires", score: 88, description: "Tu défends des intérêts dans des négociations à haut enjeu.", salary: "60-200k€", type: "salarie", icon: "gavel" },
+                    { name: "Coach sportif / Athlète", score: 85, description: "Tu repousses les limites physiques, les tiennes ou celles des autres.", salary: "30-100k€", type: "freelance", icon: "trophy" },
+                    { name: "Directeur général", score: 83, description: "Tu pilotes une organisation entière vers le succès.", salary: "100-300k€", type: "salarie", icon: "crown" },
+                    { name: "Business Developer", score: 80, description: "Tu ouvres des marchés et signes des deals stratégiques.", salary: "50-120k€", type: "salarie", icon: "handshake" }
+                ],
+                skills: ["Leadership", "Négociation", "Prise de risque", "Résistance au stress", "Vision stratégique"],
+                sectors: ["Finance", "Tech / Startups", "Sport", "Immobilier", "Conseil stratégique", "Commerce"],
+                avoid: ["Postes sans autonomie", "Environnements trop lents", "Hiérarchies rigides", "Réunions sans fin"],
+                resources: {
+                    books: [
+                        { title: "Extreme Ownership", author: "Jocko Willink", description: "Le leadership selon un Navy SEAL. Responsabilité totale.", cover: "📕" },
+                        { title: "Can't Hurt Me", author: "David Goggins", description: "Repousse tes limites mentales. Rien n'est impossible.", cover: "📗" },
+                        { title: "The Hard Thing About Hard Things", author: "Ben Horowitz", description: "La réalité crue de l'entrepreneuriat. Pas de bullshit.", cover: "📘" },
+                        { title: "Zero to One", author: "Peter Thiel", description: "Comment créer quelque chose de vraiment nouveau.", cover: "📙" }
+                    ],
+                    podcasts: [
+                        { title: "The Tim Ferriss Show", host: "Tim Ferriss", description: "Les secrets des meilleurs performeurs mondiaux." },
+                        { title: "Huberman Lab", host: "Andrew Huberman", description: "Optimise ton corps et ton esprit avec la science." },
+                        { title: "My First Million", host: "Sam Parr", description: "Idées business et mindset entrepreneurial." }
+                    ],
+                    videos: [
+                        { title: "How to Build a Company", channel: "Y Combinator", description: "Les fondamentaux du startup game." },
+                        { title: "Discipline Equals Freedom", channel: "Jocko Willink", description: "La discipline comme chemin vers la liberté." }
+                    ],
+                    tools: [
+                        { name: "Linear", description: "Gestion de projets pour équipes ambitieuses", icon: "check-square" },
+                        { name: "Superhuman", description: "Email à la vitesse de l'éclair", icon: "mail" },
+                        { name: "Whoop", description: "Track ta récupération et performance", icon: "activity" }
+                    ],
+                    communities: [
+                        { name: "Y Combinator", platform: "Forum", description: "La crème de l'entrepreneuriat tech" },
+                        { name: "On Deck", platform: "Slack", description: "Réseau de founders ambitieux" }
+                    ],
+                    totalValue: "450€"
+                },
+                stats: { percentage: 24, rarest: false },
+                actionPlan: [
+                    { day: 1, title: "Définis TA victoire", description: "Écris ce que signifie vraiment 'réussir' pour TOI, pas pour les autres." },
+                    { day: 2, title: "L'audit énergétique", description: "Note où tu dépenses ton énergie. Combien va dans des batailles qui ne sont pas les tiennes ?" },
+                    { day: 3, title: "Apprends à perdre", description: "Identifie un petit échec récent. Qu'as-tu appris ? Écris-le." },
+                    { day: 4, title: "Délègue une chose", description: "Choisis une tâche que tu fais toi-même et confie-la à quelqu'un d'autre." },
+                    { day: 5, title: "Le repos stratégique", description: "Bloque 2h dans ton agenda cette semaine pour ne RIEN faire de productif." },
+                    { day: 6, title: "Reconnecte-toi", description: "Appelle quelqu'un que tu as négligé à cause de tes objectifs." },
+                    { day: 7, title: "Le nouveau cap", description: "Définis UN objectif qui te fait vraiment vibrer (pas celui qu'on attend de toi)." }
+                ]
+            },
+            arch: {
+                name: "L'Arch",
+                emoji: "🌈",
+                tagline: "Tu veux tout explorer, mais tu finis par t'éparpiller.",
+                description: "Tu es curieux, créatif, tu as mille idées à la minute. Le problème ? Tu commences beaucoup de choses mais tu en termines peu. Ce n'est pas un défaut, c'est juste que tu n'es pas fait pour la routine.",
+                strengths: [
+                    "Tu vois des opportunités partout",
+                    "Tu t'adaptes à tout, très vite",
+                    "Tu apportes de l'énergie et de la créativité",
+                    "Tu connectes des idées que personne ne voit"
+                ],
+                frictions: [
+                    "Tu t'ennuies vite quand ça devient répétitif",
+                    "Tu peux passer à côté de projets par impatience",
+                    "Tu as du mal à approfondir",
+                    "Les autres peuvent te trouver instable"
+                ],
+                advice: "Tu n'as pas besoin de te « fixer ». Tu as besoin d'un cadre qui accepte ton fonctionnement. Cherche des rôles variés, pas des cases.",
+                kryptonite: "La routine. Faire la même chose deux jours de suite te vide de ton énergie.",
+                mantra: "Ma curiosité est un superpouvoir, pas un problème à régler.",
+                careers: [
+                    { name: "Créateur de contenu", score: 94, description: "YouTube, TikTok, newsletters... Tu crées, tu partages, tu inspires.", salary: "20-150k€", type: "freelance", icon: "video" },
+                    { name: "Directeur artistique", score: 92, description: "Tu donnes vie à des univers visuels uniques. Chaque projet est différent.", salary: "45-90k€", type: "salarie", icon: "palette" },
+                    { name: "Consultant multi-projets", score: 90, description: "Tu jongle entre plusieurs missions. Jamais de routine.", salary: "50-120k€", type: "freelance", icon: "briefcase" },
+                    { name: "Entrepreneur créatif", score: 88, description: "Tu lances des projets qui te ressemblent, sans te limiter à un seul.", salary: "Variable", type: "entrepreneur", icon: "lightbulb" },
+                    { name: "UX/UI Designer", score: 85, description: "Tu crées des expériences digitales. Nouveaux défis à chaque produit.", salary: "40-80k€", type: "freelance", icon: "pen-tool" },
+                    { name: "Journaliste / Reporter", score: 83, description: "Tu explores, enquêtes, racontes des histoires. Jamais deux jours identiques.", salary: "30-60k€", type: "salarie", icon: "newspaper" },
+                    { name: "Product Manager", score: 80, description: "Tu fais le pont entre tech, design et business. Varié par nature.", salary: "55-100k€", type: "salarie", icon: "layers" }
+                ],
+                skills: ["Créativité", "Adaptabilité", "Storytelling", "Connexion d'idées", "Communication"],
+                sectors: ["Médias", "Digital", "Publicité", "Entertainment", "Mode", "Startups"],
+                avoid: ["Postes répétitifs", "Process rigides", "Équipes trop lentes", "Carrières linéaires"],
+                resources: {
+                    books: [
+                        { title: "Range", author: "David Epstein", description: "La science prouve que les généralistes réussissent mieux. Tu n'es pas dispersé, tu es Range.", cover: "📕" },
+                        { title: "Refuse to Choose", author: "Barbara Sher", description: "Le livre qui valide ta nature multipotentielle. Tu n'as pas à choisir.", cover: "📗" },
+                        { title: "The Renaissance Soul", author: "Margaret Lobenstine", description: "Comment structurer une vie avec plusieurs passions.", cover: "📘" },
+                        { title: "Show Your Work", author: "Austin Kleon", description: "Partage ton processus créatif. Le monde a besoin de ta curiosité.", cover: "📙" }
+                    ],
+                    podcasts: [
+                        { title: "How I Built This", host: "Guy Raz", description: "Les histoires derrière les plus grandes créations." },
+                        { title: "Creative Pep Talk", host: "Andy J. Pizza", description: "Boost créatif et motivation pour les multipotentiels." },
+                        { title: "The Futur", host: "Chris Do", description: "Design, business et créativité réunis." }
+                    ],
+                    videos: [
+                        { title: "Why Some of Us Don't Have One True Calling", channel: "Emilie Wapnick", description: "Le TED Talk qui a changé la vie des multipotentiels." },
+                        { title: "Steal Like an Artist", channel: "Austin Kleon", description: "Comment nourrir ta créativité sans culpabilité." }
+                    ],
+                    tools: [
+                        { name: "Figma", description: "Design et prototypage collaboratif", icon: "pen-tool" },
+                        { name: "Obsidian", description: "Connecte toutes tes idées en un système", icon: "brain" },
+                        { name: "CapCut", description: "Montage vidéo rapide et intuitif", icon: "film" }
+                    ],
+                    communities: [
+                        { name: "Putnam", platform: "Discord", description: "Communauté de multipotentiels francophones" },
+                        { name: "Creatives", platform: "Slack", description: "Échanges entre créatifs de tous horizons" }
+                    ],
+                    totalValue: "420€"
+                },
+                stats: { percentage: 31, rarest: false },
+                actionPlan: [
+                    { day: 1, title: "Liste tes 10 passions", description: "Sans filtre, écris tout ce qui t'intéresse. Même si ça semble incompatible." },
+                    { day: 2, title: "Trouve le fil rouge", description: "Relis ta liste. Y a-t-il un thème qui revient ? Une énergie commune ?" },
+                    { day: 3, title: "Le projet 80/20", description: "Identifie UN projet en cours que tu veux vraiment finir. Bloque du temps pour avancer dessus." },
+                    { day: 4, title: "Accepte ta nature", description: "Écris : 'Je suis multipotentiel et c'est ma force.' Affiche-le quelque part." },
+                    { day: 5, title: "Structure ta liberté", description: "Crée un rituel quotidien de 30 min pour explorer une nouvelle idée (sans culpabilité)." },
+                    { day: 6, title: "Le portfolio", description: "Commence à documenter tes projets passés. Tu verras que tu as accompli plus que tu ne crois." },
+                    { day: 7, title: "Trouve ta tribu", description: "Rejoins une communauté de créatifs / multipotentiels. Tu n'es pas seul." }
+                ]
+            },
+            diamond: {
+                name: "Le Diamond",
+                emoji: "💎",
+                tagline: "Tu veux comprendre avant d'agir.",
+                description: "Tu es analytique, structuré, tu aimes avoir une vision claire avant de te lancer. Tu détestes l'improvisation et le flou. Ta rigueur est un atout, mais elle peut te bloquer si tu attends d'avoir toutes les réponses.",
+                strengths: [
+                    "Tu vois ce que les autres ratent",
+                    "Tu structures et optimises naturellement",
+                    "Tu prends des décisions solides et réfléchies",
+                    "Tu es fiable et prévisible (dans le bon sens)"
+                ],
+                frictions: [
+                    "Tu peux sur-analyser et bloquer",
+                    "Tu supportes mal le chaos et l'incertitude",
+                    "Tu peux paraître froid ou distant",
+                    "Tu risques de rester dans ta zone de confort"
+                ],
+                advice: "Tu n'auras jamais toutes les informations. Apprends à agir avec 80% de certitude. L'action t'apportera les réponses que l'analyse ne peut pas te donner.",
+                kryptonite: "L'incertitude. Ne pas savoir ce qui va se passer te paralyse.",
+                mantra: "80% de certitude suffit. L'action m'apportera le reste.",
+                careers: [
+                    { name: "Data Analyst / Scientist", score: 95, description: "Tu transformes les données en insights actionnables. Le monde a besoin de ta rigueur.", salary: "45-90k€", type: "salarie", icon: "bar-chart-2" },
+                    { name: "Consultant stratégie", score: 93, description: "Tu analyses des problèmes complexes et proposes des solutions structurées.", salary: "55-150k€", type: "salarie", icon: "compass" },
+                    { name: "Ingénieur", score: 91, description: "Tu construis des systèmes fiables et optimisés. Logique pure.", salary: "45-100k€", type: "salarie", icon: "cpu" },
+                    { name: "Architecte (logiciel/bâtiment)", score: 89, description: "Tu conçois des structures qui tiennent. Vision long-terme.", salary: "50-110k€", type: "salarie", icon: "building" },
+                    { name: "Chercheur / R&D", score: 87, description: "Tu explores les limites du savoir avec méthode.", salary: "40-80k€", type: "salarie", icon: "microscope" },
+                    { name: "Product Manager (Tech)", score: 84, description: "Tu structures le développement produit avec une approche data-driven.", salary: "55-120k€", type: "salarie", icon: "layers" },
+                    { name: "Analyste financier", score: 82, description: "Tu décryptes les marchés et conseilles les décisions d'investissement.", salary: "50-130k€", type: "salarie", icon: "trending-up" }
+                ],
+                skills: ["Analyse de données", "Pensée systémique", "Résolution de problèmes", "Rigueur méthodologique", "Optimisation"],
+                sectors: ["Tech", "Finance", "Conseil", "Recherche", "Industrie", "Santé"],
+                avoid: ["Environnements chaotiques", "Décisions émotionnelles", "Management flou", "Startups early-stage"],
+                resources: {
+                    books: [
+                        { title: "Thinking, Fast and Slow", author: "Daniel Kahneman", description: "Comprends les biais cognitifs et prends de meilleures décisions.", cover: "📕" },
+                        { title: "Atomic Habits", author: "James Clear", description: "Systématise tes habitudes avec une approche scientifique.", cover: "📗" },
+                        { title: "Deep Work", author: "Cal Newport", description: "Maximise ta concentration et ta productivité intellectuelle.", cover: "📘" },
+                        { title: "The Mom Test", author: "Rob Fitzpatrick", description: "Valide tes idées avec méthode, pas avec des opinions.", cover: "📙" }
+                    ],
+                    podcasts: [
+                        { title: "Lex Fridman Podcast", host: "Lex Fridman", description: "Conversations profondes avec les plus grands esprits." },
+                        { title: "The Knowledge Project", host: "Shane Parrish", description: "Modèles mentaux pour mieux penser et décider." },
+                        { title: "Acquired", host: "Ben & David", description: "Analyses approfondies des plus grandes entreprises." }
+                    ],
+                    videos: [
+                        { title: "Mental Models", channel: "Farnam Street", description: "Les frameworks pour mieux analyser le monde." },
+                        { title: "How to Think Better", channel: "Veritasium", description: "La science de la pensée claire." }
+                    ],
+                    tools: [
+                        { name: "Notion", description: "Base de connaissances et système de notes structuré", icon: "layout" },
+                        { name: "Excalidraw", description: "Visualise tes idées et systèmes", icon: "pen-tool" },
+                        { name: "Anki", description: "Mémorise efficacement avec la répétition espacée", icon: "brain" }
+                    ],
+                    communities: [
+                        { name: "LessWrong", platform: "Forum", description: "Rationalité et prise de décision" },
+                        { name: "Data Science FR", platform: "Discord", description: "Communauté francophone data" }
+                    ],
+                    totalValue: "390€"
+                },
+                stats: { percentage: 27, rarest: false },
+                actionPlan: [
+                    { day: 1, title: "La décision en attente", description: "Identifie une décision que tu repousses depuis trop longtemps par peur de te tromper." },
+                    { day: 2, title: "Le pire scénario", description: "Pour cette décision : quel est le PIRE qui puisse arriver ? Est-ce vraiment si grave ?" },
+                    { day: 3, title: "Action imparfaite", description: "Fais UNE chose aujourd'hui sans avoir toutes les informations. Observe ce qui se passe." },
+                    { day: 4, title: "L'expérimentation", description: "Lance un petit test (projet, idée) avec une deadline de 48h. Pas de perfectionnisme." },
+                    { day: 5, title: "Accepte le flou", description: "Écris 3 choses que tu ne contrôles pas et que tu dois accepter." },
+                    { day: 6, title: "Parle à quelqu'un", description: "Expose ton analyse à quelqu'un de confiance. Demande-lui son avis (même irrationnel)." },
+                    { day: 7, title: "Le saut", description: "Prends LA décision que tu repousses. Aujourd'hui. Avec ce que tu sais." }
+                ]
+            }
+        };
+
+        // --- COMPONENTS ---
+
+        // Recreated Logo to match the provided image exactly
+        // REPLACED: Using external mainlogo.png (found in directory)
+        const BrandLogo = () => (
+            <div className="h-8 md:h-12 lg:h-14 w-auto flex items-center select-none hover:opacity-90 transition-opacity">
+                <img src="./mainlogo.png" alt="Made For It" className="h-full w-auto object-contain bg-transparent block" />
+            </div>
+        );
+
+        const Navbar = ({ simple = false, onLogoClick }) => (
+            <nav className={`fixed top-0 left-0 right-0 z-40 px-6 py-6 flex ${simple ? 'justify-between' : 'justify-center'} items-center max-w-7xl mx-auto w-full transition-opacity duration-500`}>
+                <button onClick={onLogoClick} className="flex items-center gap-2">
+                    <BrandLogo />
+                </button>
+                {simple && (
+                    <div className="flex items-center gap-2 text-xs font-mono text-gray-500 uppercase tracking-widest">
+                        <i data-lucide="lock" className="w-3 h-3"></i>
+                        Sécurisé
+                    </div>
+                )}
+            </nav>
+        );
+
+        const LandingPage = ({ onStart }) => {
+            return (
+                <div className="relative min-h-screen flex flex-col pt-32 pb-20 px-6 max-w-7xl mx-auto w-full">
+                    {/* Background Gradients */}
+                    <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-gradient-to-b from-blue-900/20 to-transparent blur-[120px] -z-10 rounded-full pointer-events-none"></div>
+
+                    <main className="flex-1 flex flex-col items-center justify-center text-center animate-fade-up">
+                        
+                        {/* Animated Badge */}
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 backdrop-blur-sm mb-8">
+                            <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#42dd81] opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#42dd81]"></span>
+                            </span>
+                            <span className="text-[11px] font-medium tracking-wide uppercase text-white/70">+1 200 profils découverts</span>
+                        </div>
+
+                        <h1 className="font-display text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter leading-[0.95] mb-8 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/50">
+                            Et si tu n’étais pas fait pour ce que tu fais
+                        </h1>
+                        
+                        <p className="text-lg md:text-xl text-gray-400 max-w-lg mb-12 leading-relaxed">
+                            Réponds à quelques questions. <br className="hidden md:block"/>
+                            Découvre ce qui te correspond vraiment.
+                        </p>
+
+                        <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
+                            <button 
+                                onClick={onStart}
+                                className="group w-full md:w-auto relative flex items-center justify-center px-8 py-4 bg-white text-black font-semibold rounded-full overflow-hidden transition-all hover:scale-[1.02]"
+                            >
+                                <span className="relative z-10 flex items-center gap-2">
+                                    C'est vraiment fait pour moi ?
+                                    <i data-lucide="arrow-right" className="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
+                                </span>
+                            </button>
+                        </div>
+                        
+                        <div className="mt-6 space-y-1 text-sm text-gray-400">
+                            <p>Les questions sont gratuites.</p>
+                            <p>La réponse finale est payante.</p>
+                        </div>
+
+                        {/* Floating Shapes Decor - Updated to filled shapes */}
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full max-w-4xl -z-10 pointer-events-none opacity-40 md:opacity-100">
+                            <CloverShape className="absolute top-20 left-0 md:left-20 w-24 h-24 text-[#42dd81] opacity-20 animate-float" />
+                            <PeaksShape className="absolute bottom-40 right-0 md:right-20 w-32 h-32 text-[#ff7843] opacity-20 animate-float-delayed" />
+                            <ArchShape className="absolute top-40 right-10 w-16 h-16 text-[#ff8df4] opacity-20 animate-float-delayed-2" />
+                            <DiamondShape className="absolute bottom-20 left-10 w-20 h-20 text-[#3317ff] opacity-20 animate-float-delayed-3" />
+                        </div>
+                    </main>
+
+                    <footer className="mt-auto pt-12 border-t border-white/5 flex flex-col items-center gap-4 text-xs text-gray-600">
+                        <p>&copy; 2025 Made For It Inc.</p>
+                        <div className="flex gap-6">
+                            <a href="https://www.instagram.com/madeforit.app" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                            </a>
+                            <a href="https://www.tiktok.com/@madeforit.appp" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+                            </a>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const SignInScreen = ({ onBack }) => {
+            useEffect(() => {
+                lucide.createIcons();
+            }, []);
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-6 w-full max-w-7xl mx-auto relative animate-fade-up">
+                    <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10">
+                        <div className="absolute top-[-20%] right-[-10%] w-[600px] h-[600px] bg-purple-900/10 rounded-full blur-[100px]"></div>
+                        <div className="absolute bottom-[-20%] left-[-10%] w-[600px] h-[600px] bg-blue-900/10 rounded-full blur-[100px]"></div>
+                    </div>
+
+                    <div className="w-full max-w-md">
+                        <div className="mb-8 text-center">
+                            <h2 className="font-display text-3xl font-bold mb-3 tracking-tight">Bon retour</h2>
+                            <p className="text-gray-400 text-sm">Entrez vos identifiants pour accéder à votre profil.</p>
+                        </div>
+                        
+                        <div className="glass-panel p-8 rounded-2xl border border-white/5 shadow-2xl">
+                            <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-medium text-gray-400 ml-1">Email</label>
+                                    <input type="email" placeholder="nom@entreprise.com" className="w-full input-glass rounded-lg px-4 py-3 text-sm text-white placeholder-gray-600" required />
+                                </div>
+                                
+                                <div className="space-y-1.5">
+                                    <div className="flex justify-between items-baseline px-1">
+                                        <label className="text-xs font-medium text-gray-400">Mot de passe</label>
+                                        <a href="#" className="text-[10px] text-gray-500 hover:text-white transition-colors">Oublié ?</a>
+                                    </div>
+                                    <input type="password" placeholder="••••••••" className="w-full input-glass rounded-lg px-4 py-3 text-sm text-white placeholder-gray-600" required />
+                                </div>
+
+                                <button className="w-full group mt-2 flex items-center justify-center px-4 py-3 bg-white text-black font-semibold rounded-lg overflow-hidden transition-all hover:bg-gray-200">
+                                    <span className="flex items-center gap-2 text-sm">
+                                        Se connecter
+                                        <i data-lucide="arrow-right" className="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
+                                    </span>
+                                </button>
+                            </form>
+
+                            <div className="relative my-8">
+                                <div className="absolute inset-0 flex items-center">
+                                    <div className="w-full border-t border-white/10"></div>
+                                </div>
+                                <div className="relative flex justify-center text-xs uppercase">
+                                    <span className="bg-[#050505] px-2 text-gray-500">Ou continuer avec</span>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <button className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 transition-colors text-sm font-medium">
+                                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .533 5.347.533 12S5.867 24 12.48 24c3.44 0 6.04-1.133 8.16-3.293 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.133H12.48z"/></svg>
+                                    Google
+                                </button>
+                                <button className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 transition-colors text-sm font-medium">
+                                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                                    GitHub
+                                </button>
+                            </div>
+                        </div>
+
+                        <p className="mt-8 text-center text-xs text-gray-500">
+                            Pas encore de compte ? <button onClick={onBack} className="text-white hover:underline underline-offset-4">Commencer le test</button>
+                        </p>
+                    </div>
+                </div>
+            )
+        }
+
+        const QuestionScreen = ({ questionData, onAnswer, currentStep, totalSteps, scores }) => {
+            const [selected, setSelected] = useState(null);
+            const [isExiting, setIsExiting] = useState(false);
+
+            useEffect(() => {
+                lucide.createIcons();
+                setIsExiting(false);
+            }, [questionData]);
+
+            const handleSelect = (option) => {
+                if (selected) return;
+                setSelected(option.id);
+                if (navigator.vibrate) navigator.vibrate(10);
+                setTimeout(() => {
+                    setIsExiting(true);
+                    setTimeout(() => {
+                        onAnswer(option.archetype);
+                        setSelected(null);
+                    }, 400);
+                }, 500);
+            };
+
+            const getOpacity = (archetype) => {
+                const base = 0.2;
+                const score = scores[archetype] || 0;
+                return base + Math.min(score / 8, 0.8);
+            };
+
+            return (
+                <div className="flex flex-col min-h-screen w-full max-w-[430px] mx-auto px-6 pt-12 pb-8 relative justify-center">
+                    {/* Header Progress */}
+                    <div className="absolute top-10 left-0 w-full px-6 flex justify-between items-center z-20">
+                         <div className="flex gap-4 w-full justify-center">
+                            <CloverShape className="w-5 h-5 transition-opacity duration-500" style={{ opacity: getOpacity('clover'), color: COLORS.clover }} />
+                            <PeaksShape className="w-5 h-5 transition-opacity duration-500" style={{ opacity: getOpacity('peaks'), color: COLORS.peaks }} />
+                            <ArchShape className="w-5 h-5 transition-opacity duration-500" style={{ opacity: getOpacity('arch'), color: COLORS.arch }} />
+                            <DiamondShape className="w-5 h-5 transition-opacity duration-500" style={{ opacity: getOpacity('diamond'), color: COLORS.diamond }} />
+                        </div>
+                    </div>
+
+                    <div className={`flex-1 flex flex-col justify-center transition-all duration-500 ease-in-out ${isExiting ? 'opacity-0 -translate-x-4' : 'opacity-100 translate-x-0'}`}>
+                        <div className="mb-6 flex items-center gap-3">
+                             <span className="text-[10px] font-mono text-gray-500 tracking-widest uppercase">0{currentStep + 1} / 0{totalSteps}</span>
+                             <div className="h-[1px] flex-1 bg-white/10"></div>
+                        </div>
+
+                        <h2 className="font-display text-2xl md:text-3xl font-bold leading-tight mb-10 tracking-tight">
+                            {questionData.question}
+                        </h2>
+
+                        <div className="space-y-3">
+                            {questionData.options.map((option) => {
+                                const isSelected = selected === option.id;
+                                const isDimmed = selected && !isSelected;
+                                const archetypeColor = COLORS[option.archetype];
+
+                                return (
+                                    <button
+                                        key={option.id}
+                                        onClick={() => handleSelect(option)}
+                                        className={`
+                                            option-card w-full text-left p-5 rounded-xl border relative overflow-hidden group
+                                            ${isSelected ? 'border-transparent' : 'border-white/10 hover:border-white/20 bg-white/5'}
+                                            ${isDimmed ? 'opacity-30 blur-[1px]' : 'opacity-100'}
+                                        `}
+                                        style={{
+                                            backgroundColor: isSelected ? archetypeColor : '',
+                                            color: isSelected ? '#000' : '#fff'
+                                        }}
+                                    >
+                                        <span className="relative z-10 text-sm md:text-base font-medium">{option.text}</span>
+                                        {!selected && <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-5 transition-opacity"></div>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const FinalScreen = ({ scores, onUnlock }) => {
+            const [reveal, setReveal] = useState(false);
+            
+            useEffect(() => {
+                setTimeout(() => setReveal(true), 2500);
+            }, []);
+
+            if (!reveal) {
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen bg-black">
+                         <div className="relative w-40 h-40 animate-pulse">
+                             <div className="absolute inset-0 animate-spin-slow opacity-50 blur-xl bg-gradient-to-tr from-[#42dd81] to-[#3317ff] rounded-full"></div>
+                             <div className="absolute inset-0 flex items-center justify-center">
+                                 <div className="relative w-full h-full animate-spin">
+                                     <CloverShape className="absolute top-0 left-0 w-12 h-12 opacity-50" color={COLORS.clover} />
+                                     <PeaksShape className="absolute top-0 right-0 w-12 h-12 opacity-50" color={COLORS.peaks} />
+                                     <DiamondShape className="absolute bottom-0 right-0 w-12 h-12 opacity-50" color={COLORS.diamond} />
+                                     <ArchShape className="absolute bottom-0 left-0 w-12 h-12 opacity-50" color={COLORS.arch} />
+                                 </div>
+                             </div>
+                         </div>
+                         <p className="mt-8 text-xs font-mono text-gray-500 tracking-widest uppercase animate-pulse">Analyse des réponses...</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen w-full max-w-[430px] mx-auto px-6 text-center animate-fade-up">
+                    
+                    {/* Icône mystère - les 4 formes superposées/floues */}
+                    <div className="relative w-64 h-64 mb-10 flex items-center justify-center">
+                        <div className="absolute w-full h-full blur-[80px] opacity-40 rounded-full bg-gradient-to-tr from-[#42dd81] via-[#ff7843] to-[#3317ff]"></div>
+                        <div className="relative w-40 h-40 z-10 animate-float">
+                            <CloverShape className="absolute w-16 h-16 top-0 left-0 opacity-40 blur-[2px]" color={COLORS.clover} />
+                            <PeaksShape className="absolute w-16 h-16 top-0 right-0 opacity-40 blur-[2px]" color={COLORS.peaks} />
+                            <ArchShape className="absolute w-16 h-16 bottom-0 left-0 opacity-40 blur-[2px]" color={COLORS.arch} />
+                            <DiamondShape className="absolute w-16 h-16 bottom-0 right-0 opacity-40 blur-[2px]" color={COLORS.diamond} />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <span className="text-5xl font-bold text-white/60">?</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4 mb-12">
+                        <div className="inline-block px-3 py-1 rounded-full border border-white/10 bg-white/5 backdrop-blur-sm">
+                            <span className="text-[10px] tracking-widest uppercase font-medium text-white/70">Analyse Terminée</span>
+                        </div>
+                        
+                        <h2 className="font-display text-3xl md:text-4xl font-bold leading-tight">
+                            On a trouvé <br/> ton profil.
+                        </h2>
+                        
+                        <p className="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">
+                            Tes réponses révèlent un schéma clair. <br/>
+                            <strong className="text-white">Tu veux savoir lequel ?</strong>
+                        </p>
+                    </div>
+
+                    <button onClick={onUnlock} className="w-full group relative flex items-center justify-center px-8 py-5 bg-white text-black font-bold rounded-full overflow-hidden transition-all hover:scale-[1.02]">
+                        <span className="relative z-10 flex items-center gap-2">
+                            Découvrir mon profil
+                            <i data-lucide="arrow-right" className="w-4 h-4 text-black/60"></i>
+                        </span>
+                    </button>
+                    
+                    <p className="mt-4 text-[10px] text-gray-500">
+                        Résultat complet • 9,99 €
+                    </p>
+                </div>
+            );
+        };
+
+        const PaymentScreen = ({ dominantArchetype, onPaymentSuccess }) => {
+            const [email, setEmail] = useState('');
+            const [isLoading, setIsLoading] = useState(false);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, []);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setIsLoading(true);
+                
+                // Sauvegarde les données avant redirection vers Stripe
+                localStorage.setItem('madeforit_archetype', dominantArchetype);
+                localStorage.setItem('madeforit_email', email);
+                
+                // Redirection vers Stripe Payment Link
+                window.location.href = 'https://buy.stripe.com/eVq28kgb2fe41sl5ZD38400';
+            };
+
+            return (
+                <div className="min-h-screen w-full flex flex-col items-center justify-center px-6 py-12 pt-28 animate-fade-up">
+                    <div className="w-full max-w-md">
+                        
+                        {/* Visuel mystère */}
+                        <div className="relative w-32 h-32 mx-auto mb-8 flex items-center justify-center">
+                            <div className="absolute w-full h-full blur-[50px] opacity-40 rounded-full bg-gradient-to-tr from-[#42dd81] via-[#ff7843] to-[#3317ff]"></div>
+                            <div className="relative w-24 h-24 z-10 animate-float">
+                                <CloverShape className="absolute w-10 h-10 top-0 left-0 opacity-40 blur-[2px]" color={COLORS.clover} />
+                                <PeaksShape className="absolute w-10 h-10 top-0 right-0 opacity-40 blur-[2px]" color={COLORS.peaks} />
+                                <ArchShape className="absolute w-10 h-10 bottom-0 left-0 opacity-40 blur-[2px]" color={COLORS.arch} />
+                                <DiamondShape className="absolute w-10 h-10 bottom-0 right-0 opacity-40 blur-[2px]" color={COLORS.diamond} />
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    <span className="text-3xl font-bold text-white/60">?</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Titre */}
+                        <div className="text-center mb-8">
+                            <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-3">
+                                Ton profil est prêt.
+                            </h1>
+                            <p className="text-gray-400 text-sm">
+                                Une dernière étape pour le découvrir.
+                            </p>
+                        </div>
+
+                        {/* Bénéfices */}
+                        <div className="space-y-3 mb-8">
+                            <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+                                <div className="w-5 h-5 rounded-full bg-[#42dd81]/20 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i data-lucide="check" className="w-3 h-3 text-[#42dd81]"></i>
+                                </div>
+                                <span className="text-sm text-gray-300">Découvre <strong className="text-white">quel profil</strong> te correspond vraiment</span>
+                            </div>
+                            <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+                                <div className="w-5 h-5 rounded-full bg-[#ff7843]/20 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i data-lucide="check" className="w-3 h-3 text-[#ff7843]"></i>
+                                </div>
+                                <span className="text-sm text-gray-300">Comprends <strong className="text-white">pourquoi tu ressens</strong> ce que tu ressens</span>
+                            </div>
+                            <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+                                <div className="w-5 h-5 rounded-full bg-[#3317ff]/20 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i data-lucide="check" className="w-3 h-3 text-[#3317ff]"></i>
+                                </div>
+                                <span className="text-sm text-gray-300">Sache <strong className="text-white">quoi faire</strong> pour avancer</span>
+                            </div>
+                        </div>
+
+                        {/* Formulaire */}
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-medium text-gray-400 ml-1">Ton email</label>
+                                <div className="relative">
+                                    <input 
+                                        type="email" 
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="toi@email.com" 
+                                        className="w-full input-glass rounded-lg px-4 py-3.5 pl-10 text-sm text-white placeholder-gray-600" 
+                                        required 
+                                    />
+                                    <i data-lucide="mail" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"></i>
+                                </div>
+                            </div>
+
+                            <button 
+                                type="submit" 
+                                disabled={isLoading}
+                                className="w-full group relative flex items-center justify-center px-6 py-4 bg-white text-black font-bold rounded-full overflow-hidden transition-all hover:scale-[1.02] disabled:opacity-70"
+                            >
+                                {isLoading ? (
+                                    <i data-lucide="loader-2" className="w-5 h-5 animate-spin"></i>
+                                ) : (
+                                    <span className="flex items-center gap-2">
+                                        Accéder à mon profil • 9,99 €
+                                        <i data-lucide="arrow-right" className="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
+                                    </span>
+                                )}
+                            </button>
+                        </form>
+
+                        {/* Garanties */}
+                        <div className="mt-6">
+                            <div className="flex items-center justify-center gap-2 text-xs text-gray-500">
+                                <i data-lucide="shield-check" className="w-3.5 h-3.5"></i>
+                                <span>Paiement sécurisé par Stripe</span>
+                            </div>
+                        </div>
+
+                        {/* Social proof */}
+                        <div className="mt-8 pt-6 border-t border-white/10">
+                            <div className="flex items-center justify-center gap-3">
+                                <div className="flex -space-x-2">
+                                    {[1,2,3,4,5].map(i => (
+                                        <div key={i} className="w-7 h-7 rounded-full bg-gray-700 border-2 border-black overflow-hidden">
+                                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i*17}`} className="w-full h-full object-cover" />
+                                        </div>
+                                    ))}
+                                </div>
+                                <p className="text-xs text-gray-400">
+                                    <strong className="text-white">1 247 personnes</strong> ont découvert leur profil
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ResultScreen = ({ dominantArchetype, scores, onRestart }) => {
+            const [stage, setStage] = useState(0); // 0: loading, 1: reveal, 2: full
+            const [activeTab, setActiveTab] = useState(0);
+            const archetype = ARCHETYPES[dominantArchetype];
+            const color = COLORS[dominantArchetype];
+
+            // Calculate percentages for radar
+            const totalScore = Object.values(scores).reduce((a, b) => a + b, 0) || 1;
+            const percentages = {
+                clover: Math.round((scores.clover / totalScore) * 100),
+                peaks: Math.round((scores.peaks / totalScore) * 100),
+                arch: Math.round((scores.arch / totalScore) * 100),
+                diamond: Math.round((scores.diamond / totalScore) * 100)
+            };
+
+            useEffect(() => {
+                setTimeout(() => setStage(1), 1500);
+                setTimeout(() => setStage(2), 4000);
+            }, []);
+
+            const handleShare = async () => {
+                const shareText = `🎯 Je suis "${archetype.name}" !\n\nDécouvre ton profil sur madeforit.me`;
+                const shareUrl = 'https://madeforit.me';
+                
+                // Try Web Share API first (mobile)
+                if (navigator.share) {
+                    try {
+                        await navigator.share({
+                            title: 'Mon profil Made For It',
+                            text: shareText,
+                            url: shareUrl
+                        });
+                    } catch (err) {
+                        // User cancelled or error - do nothing
+                    }
+                } else {
+                    // Fallback: copy to clipboard
+                    try {
+                        await navigator.clipboard.writeText(shareText + '\n' + shareUrl);
+                        alert('Copié dans le presse-papier ! 📋');
+                    } catch (err) {
+                        // Fallback for older browsers
+                        const textArea = document.createElement('textarea');
+                        textArea.value = shareText + '\n' + shareUrl;
+                        document.body.appendChild(textArea);
+                        textArea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textArea);
+                        alert('Copié dans le presse-papier ! 📋');
+                    }
+                }
+            };
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [stage, activeTab]);
+
+            const renderShape = (type, className) => {
+                const shapeColor = COLORS[type];
+                switch(type) {
+                    case 'clover': return <CloverShape className={className} color={shapeColor} />;
+                    case 'peaks': return <PeaksShape className={className} color={shapeColor} />;
+                    case 'arch': return <ArchShape className={className} color={shapeColor} />;
+                    case 'diamond': return <DiamondShape className={className} color={shapeColor} />;
+                    default: return null;
+                }
+            };
+
+            const tabs = [
+                { id: 0, label: "Profil", icon: "user" },
+                { id: 1, label: "Analyse", icon: "brain" },
+                { id: 2, label: "Carrière", icon: "briefcase" },
+                { id: 3, label: "Action", icon: "target" },
+                { id: 4, label: "Ressources", icon: "book-open" }
+            ];
+
+            // Stage 0: Loading
+            if (stage === 0) {
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen bg-black">
+                        <div className="relative w-32 h-32">
+                            <div className="absolute inset-0 rounded-full blur-[40px] opacity-50" style={{ backgroundColor: color }}></div>
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="w-16 h-16 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+                            </div>
+                        </div>
+                        <p className="mt-8 text-sm text-gray-400 animate-pulse">Préparation de ton profil...</p>
+                    </div>
+                );
+            }
+
+            // Stage 1: Big Reveal
+            if (stage === 1) {
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen bg-black animate-fade-up">
+                        <div className="relative w-48 h-48 mb-8">
+                            <div className="absolute inset-0 rounded-full blur-[80px] opacity-50" style={{ backgroundColor: color }}></div>
+                            <div className="relative w-full h-full z-10 animate-float">
+                                {renderShape(dominantArchetype, "w-full h-full drop-shadow-[0_0_30px_rgba(255,255,255,0.3)]")}
+                            </div>
+                        </div>
+                        <p className="text-4xl mb-4">{archetype.emoji}</p>
+                        <h1 className="font-display text-4xl md:text-5xl font-bold mb-4" style={{ color }}>
+                            {archetype.name}
+                        </h1>
+                        <p className="text-xl text-gray-300 text-center max-w-sm px-6">
+                            {archetype.tagline}
+                        </p>
+                    </div>
+                );
+            }
+
+            // Stage 2: Full Content with Tabs
+            return (
+                <div className="min-h-screen bg-black">
+                    {/* Header */}
+                    <div className="sticky top-0 z-30 bg-black/90 backdrop-blur-lg border-b border-white/10">
+                        <div className="max-w-2xl mx-auto px-4 py-4">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-10 h-10 relative">
+                                    {renderShape(dominantArchetype, "w-full h-full")}
+                                </div>
+                                <div>
+                                    <h1 className="font-display font-bold" style={{ color }}>{archetype.name}</h1>
+                                    <p className="text-xs text-gray-500">Ton profil complet</p>
+                                </div>
+                            </div>
+                            
+                            {/* Tabs */}
+                            <div className="flex gap-1 overflow-x-auto pb-1 -mx-4 px-4">
+                                {tabs.map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                                            activeTab === tab.id 
+                                                ? 'bg-white text-black' 
+                                                : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                        }`}
+                                    >
+                                        <i data-lucide={tab.icon} className="w-3.5 h-3.5"></i>
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="max-w-2xl mx-auto px-4 py-6 pb-32">
+                        
+                        {/* TAB 0: Profil */}
+                        {activeTab === 0 && (
+                            <div className="space-y-6 animate-fade-up">
+                                {/* Radar Chart */}
+                                <div className="glass-panel p-6 rounded-2xl">
+                                    <h2 className="font-display text-lg font-semibold mb-4">Ta répartition</h2>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        {Object.entries(percentages).map(([key, value]) => (
+                                            <div key={key} className="flex items-center gap-3">
+                                                <div className="w-8 h-8 shrink-0">
+                                                    {renderShape(key, "w-full h-full opacity-60")}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="flex justify-between text-xs mb-1">
+                                                        <span className="text-gray-400 capitalize">{key}</span>
+                                                        <span className="font-medium" style={{ color: COLORS[key] }}>{value}%</span>
+                                                    </div>
+                                                    <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                                        <div 
+                                                            className="h-full rounded-full transition-all duration-1000"
+                                                            style={{ width: `${value}%`, backgroundColor: COLORS[key] }}
+                                                        ></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <p className="text-xs text-gray-500 mt-4 text-center">
+                                        Tu fais partie des {archetype.stats.percentage}% de personnes avec ce profil dominant.
+                                    </p>
+                                </div>
+
+                                {/* Description */}
+                                <div className="glass-panel p-6 rounded-2xl">
+                                    <h2 className="font-display text-lg font-semibold mb-3 flex items-center gap-2">
+                                        <span className="text-2xl">{archetype.emoji}</span>
+                                        Qui tu es vraiment
+                                    </h2>
+                                    <p className="text-gray-300 leading-relaxed">{archetype.description}</p>
+                                </div>
+
+                                {/* Mantra */}
+                                <div className="relative p-6 rounded-2xl text-center overflow-hidden" style={{ backgroundColor: `${color}15`, borderColor: `${color}30`, borderWidth: 1 }}>
+                                    <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">Ta phrase à te répéter</p>
+                                    <p className="text-lg font-medium text-white italic">"{archetype.mantra}"</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 1: Analyse */}
+                        {activeTab === 1 && (
+                            <div className="space-y-6 animate-fade-up">
+                                {/* Strengths */}
+                                <div className="glass-panel p-6 rounded-2xl">
+                                    <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
+                                        <i data-lucide="zap" className="w-5 h-5 text-[#42dd81]"></i>
+                                        Tes forces naturelles
+                                    </h2>
+                                    <div className="space-y-3">
+                                        {archetype.strengths.map((s, i) => (
+                                            <div key={i} className="flex items-start gap-3">
+                                                <div className="w-5 h-5 rounded-full bg-[#42dd81]/20 flex items-center justify-center shrink-0 mt-0.5">
+                                                    <i data-lucide="check" className="w-3 h-3 text-[#42dd81]"></i>
+                                                </div>
+                                                <span className="text-gray-300 text-sm">{s}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Frictions */}
+                                <div className="glass-panel p-6 rounded-2xl">
+                                    <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
+                                        <i data-lucide="alert-triangle" className="w-5 h-5 text-[#ff7843]"></i>
+                                        Tes zones de friction
+                                    </h2>
+                                    <div className="space-y-3">
+                                        {archetype.frictions.map((f, i) => (
+                                            <div key={i} className="flex items-start gap-3">
+                                                <div className="w-5 h-5 rounded-full bg-[#ff7843]/20 flex items-center justify-center shrink-0 mt-0.5">
+                                                    <i data-lucide="x" className="w-3 h-3 text-[#ff7843]"></i>
+                                                </div>
+                                                <span className="text-gray-300 text-sm">{f}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Kryptonite */}
+                                <div className="glass-panel p-6 rounded-2xl border-red-500/20">
+                                    <h2 className="font-display text-lg font-semibold mb-3 flex items-center gap-2">
+                                        <i data-lucide="skull" className="w-5 h-5 text-red-400"></i>
+                                        Ta kryptonite
+                                    </h2>
+                                    <p className="text-gray-300 text-sm leading-relaxed">{archetype.kryptonite}</p>
+                                </div>
+
+                                {/* Advice */}
+                                <div className="relative p-6 rounded-2xl overflow-hidden" style={{ backgroundColor: `${color}15`, borderColor: `${color}30`, borderWidth: 1 }}>
+                                    <h2 className="font-display text-lg font-semibold mb-3 flex items-center gap-2">
+                                        <i data-lucide="lightbulb" className="w-5 h-5" style={{ color }}></i>
+                                        Le conseil qui change tout
+                                    </h2>
+                                    <p className="text-white leading-relaxed">{archetype.advice}</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 2: Carrière */}
+                        {activeTab === 2 && (
+                            <div className="space-y-6 animate-fade-up">
+                                {/* Header Stats */}
+                                <div className="grid grid-cols-3 gap-3">
+                                    <div className="glass-panel p-4 rounded-xl text-center">
+                                        <p className="text-2xl font-bold" style={{ color }}>{archetype.careers.length}</p>
+                                        <p className="text-[10px] text-gray-500 uppercase tracking-wider">Métiers</p>
+                                    </div>
+                                    <div className="glass-panel p-4 rounded-xl text-center">
+                                        <p className="text-2xl font-bold" style={{ color }}>{archetype.skills?.length || 5}</p>
+                                        <p className="text-[10px] text-gray-500 uppercase tracking-wider">Compétences</p>
+                                    </div>
+                                    <div className="glass-panel p-4 rounded-xl text-center">
+                                        <p className="text-2xl font-bold" style={{ color }}>{archetype.sectors?.length || 6}</p>
+                                        <p className="text-[10px] text-gray-500 uppercase tracking-wider">Secteurs</p>
+                                    </div>
+                                </div>
+
+                                {/* Compatible Careers - Detailed */}
+                                <div className="glass-panel p-6 rounded-2xl">
+                                    <h2 className="font-display text-lg font-semibold mb-2 flex items-center gap-2">
+                                        <i data-lucide="briefcase" className="w-5 h-5" style={{ color }}></i>
+                                        Métiers faits pour toi
+                                    </h2>
+                                    <p className="text-xs text-gray-500 mb-4">Classés par compatibilité avec ton profil</p>
+                                    <div className="space-y-4">
+                                        {archetype.careers.map((career, i) => (
+                                            <div key={i} className="p-4 rounded-xl bg-white/5 border border-white/10 hover:border-white/20 transition-all">
+                                                <div className="flex items-start justify-between mb-2">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${color}20` }}>
+                                                            <i data-lucide={career.icon || 'briefcase'} className="w-5 h-5" style={{ color }}></i>
+                                                        </div>
+                                                        <div>
+                                                            <h3 className="font-semibold text-white text-sm">{career.name}</h3>
+                                                            <div className="flex items-center gap-2 mt-0.5">
+                                                                <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                                                                    career.type === 'freelance' ? 'bg-purple-500/20 text-purple-400' :
+                                                                    career.type === 'entrepreneur' ? 'bg-orange-500/20 text-orange-400' :
+                                                                    'bg-blue-500/20 text-blue-400'
+                                                                }`}>
+                                                                    {career.type === 'freelance' ? '🎯 Freelance' : 
+                                                                     career.type === 'entrepreneur' ? '🚀 Entrepreneur' : '🏢 Salarié'}
+                                                                </span>
+                                                                {career.salary && (
+                                                                    <span className="text-[10px] text-gray-500">{career.salary}</span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 px-2 py-1 rounded-full" style={{ backgroundColor: `${color}20` }}>
+                                                        <span className="text-xs font-bold" style={{ color }}>{career.score}%</span>
+                                                    </div>
+                                                </div>
+                                                {career.description && (
+                                                    <p className="text-xs text-gray-400 leading-relaxed ml-13 pl-13">{career.description}</p>
+                                                )}
+                                                <div className="mt-2 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                                    <div 
+                                                        className="h-full rounded-full transition-all duration-500"
+                                                        style={{ width: `${career.score}%`, backgroundColor: color }}
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Skills */}
+                                {archetype.skills && (
+                                    <div className="glass-panel p-6 rounded-2xl">
+                                        <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
+                                            <i data-lucide="star" className="w-5 h-5" style={{ color }}></i>
+                                            Compétences à développer
+                                        </h2>
+                                        <div className="flex flex-wrap gap-2">
+                                            {archetype.skills.map((skill, i) => (
+                                                <span key={i} className="px-4 py-2 rounded-full text-sm font-medium text-white" style={{ backgroundColor: `${color}20`, borderColor: `${color}40`, borderWidth: 1 }}>
+                                                    {skill}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Sectors */}
+                                {archetype.sectors && (
+                                    <div className="glass-panel p-6 rounded-2xl">
+                                        <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
+                                            <i data-lucide="building-2" className="w-5 h-5" style={{ color }}></i>
+                                            Secteurs porteurs
+                                        </h2>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {archetype.sectors.map((sector, i) => (
+                                                <div key={i} className="flex items-center gap-2 p-3 rounded-lg bg-white/5">
+                                                    <i data-lucide="check-circle" className="w-4 h-4" style={{ color }}></i>
+                                                    <span className="text-sm text-gray-300">{sector}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Avoid */}
+                                <div className="glass-panel p-6 rounded-2xl border-[#ff7843]/20">
+                                    <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
+                                        <i data-lucide="shield-alert" className="w-5 h-5 text-[#ff7843]"></i>
+                                        Environnements à éviter
+                                    </h2>
+                                    <div className="space-y-2">
+                                        {archetype.avoid.map((item, i) => (
+                                            <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-[#ff7843]/5 border border-[#ff7843]/20">
+                                                <i data-lucide="x-circle" className="w-4 h-4 text-[#ff7843]"></i>
+                                                <span className="text-sm text-gray-300">{item}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 3: Plan d'action */}
+                        {activeTab === 3 && (
+                            <div className="space-y-4 animate-fade-up">
+                                <div className="text-center mb-6">
+                                    <h2 className="font-display text-xl font-bold mb-2">Ton plan d'action 7 jours</h2>
+                                    <p className="text-sm text-gray-400">Un exercice par jour pour avancer concrètement</p>
+                                </div>
+                                
+                                {archetype.actionPlan.map((day, i) => (
+                                    <div key={i} className="glass-panel p-4 rounded-xl">
+                                        <div className="flex items-start gap-4">
+                                            <div 
+                                                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-bold text-black"
+                                                style={{ backgroundColor: color }}
+                                            >
+                                                J{day.day}
+                                            </div>
+                                            <div>
+                                                <h3 className="font-semibold text-white mb-1">{day.title}</h3>
+                                                <p className="text-sm text-gray-400">{day.description}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* TAB 4: Ressources */}
+                        {activeTab === 4 && (
+                            <div className="space-y-6 animate-fade-up">
+                                {/* Value Banner */}
+                                <div className="relative p-6 rounded-2xl overflow-hidden" style={{ background: `linear-gradient(135deg, ${color}30, ${color}10)` }}>
+                                    <div className="absolute top-0 right-0 w-32 h-32 opacity-10" style={{ background: `radial-gradient(circle, ${color}, transparent)` }}></div>
+                                    <div className="relative">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <i data-lucide="gift" className="w-5 h-5" style={{ color }}></i>
+                                            <span className="text-xs uppercase tracking-widest font-medium" style={{ color }}>Ton kit de ressources</span>
+                                        </div>
+                                        <p className="text-3xl font-bold text-white mb-1">
+                                            {archetype.resources.totalValue || "400€"} <span className="text-lg font-normal text-gray-400">de valeur</span>
+                                        </p>
+                                        <p className="text-sm text-gray-400">Curatées spécifiquement pour ton profil {archetype.name}</p>
+                                    </div>
+                                </div>
+
+                                {/* Summary Stats */}
+                                <div className="grid grid-cols-4 gap-2">
+                                    <div className="text-center p-3 rounded-xl bg-white/5">
+                                        <p className="text-xl font-bold" style={{ color }}>{archetype.resources.books?.length || 0}</p>
+                                        <p className="text-[9px] text-gray-500 uppercase">Livres</p>
+                                    </div>
+                                    <div className="text-center p-3 rounded-xl bg-white/5">
+                                        <p className="text-xl font-bold" style={{ color }}>{archetype.resources.podcasts?.length || 0}</p>
+                                        <p className="text-[9px] text-gray-500 uppercase">Podcasts</p>
+                                    </div>
+                                    <div className="text-center p-3 rounded-xl bg-white/5">
+                                        <p className="text-xl font-bold" style={{ color }}>{archetype.resources.videos?.length || 0}</p>
+                                        <p className="text-[9px] text-gray-500 uppercase">Vidéos</p>
+                                    </div>
+                                    <div className="text-center p-3 rounded-xl bg-white/5">
+                                        <p className="text-xl font-bold" style={{ color }}>{archetype.resources.tools?.length || 0}</p>
+                                        <p className="text-[9px] text-gray-500 uppercase">Outils</p>
+                                    </div>
+                                </div>
+
+                                {/* Books - Detailed */}
+                                <div className="glass-panel p-6 rounded-2xl">
+                                    <h2 className="font-display text-lg font-semibold mb-2 flex items-center gap-2">
+                                        <i data-lucide="book-open" className="w-5 h-5" style={{ color }}></i>
+                                        Livres indispensables
+                                    </h2>
+                                    <p className="text-xs text-gray-500 mb-4">Sélectionnés pour transformer ta vision</p>
+                                    <div className="space-y-4">
+                                        {archetype.resources.books.map((book, i) => (
+                                            <div key={i} className="flex gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+                                                <div className="w-12 h-16 rounded-lg flex items-center justify-center text-2xl shrink-0" style={{ backgroundColor: `${color}20` }}>
+                                                    {book.cover || "📚"}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <h3 className="font-semibold text-white text-sm">{book.title}</h3>
+                                                    <p className="text-xs text-gray-500 mb-1">par {book.author}</p>
+                                                    {book.description && (
+                                                        <p className="text-xs text-gray-400 leading-relaxed">{book.description}</p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Podcasts */}
+                                <div className="glass-panel p-6 rounded-2xl">
+                                    <h2 className="font-display text-lg font-semibold mb-2 flex items-center gap-2">
+                                        <i data-lucide="headphones" className="w-5 h-5" style={{ color }}></i>
+                                        Podcasts à écouter
+                                    </h2>
+                                    <p className="text-xs text-gray-500 mb-4">Pour t'inspirer au quotidien</p>
+                                    <div className="space-y-3">
+                                        {archetype.resources.podcasts.map((podcast, i) => (
+                                            <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10">
+                                                <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}20` }}>
+                                                    <i data-lucide="play" className="w-5 h-5" style={{ color }}></i>
+                                                </div>
+                                                <div>
+                                                    <h3 className="font-semibold text-white text-sm">{podcast.title}</h3>
+                                                    <p className="text-xs text-gray-500 mb-1">par {podcast.host}</p>
+                                                    {podcast.description && (
+                                                        <p className="text-xs text-gray-400">{podcast.description}</p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Videos */}
+                                {archetype.resources.videos && archetype.resources.videos.length > 0 && (
+                                    <div className="glass-panel p-6 rounded-2xl">
+                                        <h2 className="font-display text-lg font-semibold mb-2 flex items-center gap-2">
+                                            <i data-lucide="youtube" className="w-5 h-5" style={{ color }}></i>
+                                            Vidéos recommandées
+                                        </h2>
+                                        <p className="text-xs text-gray-500 mb-4">Contenus gratuits de grande valeur</p>
+                                        <div className="space-y-3">
+                                            {archetype.resources.videos.map((video, i) => (
+                                                <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
+                                                    <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-red-500/20">
+                                                        <i data-lucide="play-circle" className="w-5 h-5 text-red-400"></i>
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <h3 className="font-medium text-white text-sm">{video.title}</h3>
+                                                        <p className="text-xs text-gray-500">{video.channel}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Tools */}
+                                {archetype.resources.tools && archetype.resources.tools.length > 0 && (
+                                    <div className="glass-panel p-6 rounded-2xl">
+                                        <h2 className="font-display text-lg font-semibold mb-2 flex items-center gap-2">
+                                            <i data-lucide="wrench" className="w-5 h-5" style={{ color }}></i>
+                                            Outils & Apps
+                                        </h2>
+                                        <p className="text-xs text-gray-500 mb-4">Pour passer à l'action concrètement</p>
+                                        <div className="grid grid-cols-1 gap-3">
+                                            {archetype.resources.tools.map((tool, i) => (
+                                                <div key={i} className="flex items-center gap-3 p-4 rounded-xl bg-white/5 border border-white/10">
+                                                    <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}20` }}>
+                                                        <i data-lucide={tool.icon || 'box'} className="w-5 h-5" style={{ color }}></i>
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="font-semibold text-white text-sm">{tool.name}</h3>
+                                                        <p className="text-xs text-gray-400">{tool.description}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Communities */}
+                                {archetype.resources.communities && archetype.resources.communities.length > 0 && (
+                                    <div className="glass-panel p-6 rounded-2xl">
+                                        <h2 className="font-display text-lg font-semibold mb-2 flex items-center gap-2">
+                                            <i data-lucide="users" className="w-5 h-5" style={{ color }}></i>
+                                            Communautés à rejoindre
+                                        </h2>
+                                        <p className="text-xs text-gray-500 mb-4">Tu n'es pas seul. Trouve ta tribu.</p>
+                                        <div className="space-y-3">
+                                            {archetype.resources.communities.map((community, i) => (
+                                                <div key={i} className="flex items-center gap-3 p-4 rounded-xl bg-white/5 border border-white/10">
+                                                    <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}20` }}>
+                                                        <i data-lucide="message-circle" className="w-5 h-5" style={{ color }}></i>
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <h3 className="font-semibold text-white text-sm">{community.name}</h3>
+                                                        <p className="text-xs text-gray-500">{community.platform}</p>
+                                                    </div>
+                                                    <span className="text-xs px-2 py-1 rounded-full bg-white/10 text-gray-400">Rejoindre</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Your Rarity */}
+                                <div className="relative p-6 rounded-2xl overflow-hidden text-center" style={{ background: `linear-gradient(180deg, ${color}15, transparent)` }}>
+                                    <div className="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center" style={{ backgroundColor: `${color}20` }}>
+                                        <i data-lucide="sparkles" className="w-8 h-8" style={{ color }}></i>
+                                    </div>
+                                    <p className="text-5xl font-bold mb-2" style={{ color }}>{archetype.stats.percentage}%</p>
+                                    <p className="text-sm text-gray-400 mb-1">des personnes ont ce profil dominant</p>
+                                    <p className="text-xs text-gray-500">Tu fais partie d'un groupe unique.</p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Bottom Actions */}
+                    <div className="fixed bottom-0 left-0 right-0 p-4 bg-black/90 backdrop-blur-lg border-t border-white/10">
+                        <div className="max-w-2xl mx-auto flex gap-3">
+                            <button 
+                                onClick={handleShare}
+                                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white text-black font-semibold rounded-full transition-all hover:scale-[1.02]"
+                            >
+                                <i data-lucide="share-2" className="w-4 h-4"></i>
+                                Partager
+                            </button>
+                            <button 
+                                onClick={onRestart}
+                                className="px-4 py-3 border border-white/20 text-gray-300 rounded-full transition-all hover:bg-white/5"
+                            >
+                                <i data-lucide="refresh-ccw" className="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [view, setView] = useState('landing'); // landing, onboarding, payment, signin, result
+            const [step, setStep] = useState(0); 
+            const [scores, setScores] = useState({ clover: 0, peaks: 0, arch: 0, diamond: 0 });
+            
+            // Détection du retour après paiement Stripe
+            useEffect(() => {
+                const params = new URLSearchParams(window.location.search);
+                
+                // Mode test pour accéder directement aux résultats
+                if (params.get('test') === 'true') {
+                    setScores({ clover: 8, peaks: 4, arch: 6, diamond: 2 });
+                    setView('result');
+                    return;
+                }
+                
+                // Stripe redirige avec ?success=true après paiement
+                if (params.get('success') === 'true') {
+                    // Paiement réussi - récupérer les données sauvegardées
+                    const savedArchetype = localStorage.getItem('madeforit_archetype');
+                    const savedScores = localStorage.getItem('madeforit_scores');
+                    
+                    if (savedArchetype && savedScores) {
+                        setScores(JSON.parse(savedScores));
+                        setView('result');
+                        
+                        // Nettoie l'URL pour éviter de re-déclencher au refresh
+                        window.history.replaceState({}, '', window.location.pathname);
+                        
+                        // Optionnel : nettoyer le localStorage
+                        // localStorage.removeItem('madeforit_archetype');
+                        // localStorage.removeItem('madeforit_scores');
+                    }
+                }
+            }, []);
+            
+            useEffect(() => {
+                lucide.createIcons();
+            }, [view, step]);
+
+            const handleStart = () => {
+                setView('onboarding');
+                setStep(1);
+            };
+
+            const handleAnswer = (archetype) => {
+                setScores(prev => ({ ...prev, [archetype]: prev[archetype] + 2 }));
+                if (step < QUESTIONS.length) {
+                    setStep(s => s + 1);
+                } else {
+                    setStep(QUESTIONS.length + 1); // Final screen
+                }
+            };
+
+            const handleUnlock = () => {
+                // Sauvegarde les scores avant d'aller au paiement
+                localStorage.setItem('madeforit_scores', JSON.stringify(scores));
+                setView('payment');
+            };
+
+            const handlePaymentSuccess = () => {
+                setView('result');
+            };
+
+            const handleRestart = () => {
+                setView('landing');
+                setStep(0);
+                setScores({ clover: 0, peaks: 0, arch: 0, diamond: 0 });
+            };
+
+            const handleSignInClick = () => {
+                setView('signin');
+            };
+
+            const handleLogoClick = () => {
+                if (view === 'result') return; // Don't allow leaving result page
+                setView('landing');
+            };
+
+            // Calculate dominant for props
+            const sortedScores = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+            const dominantArchetype = sortedScores[0]?.[0] || 'clover';
+
+            return (
+                <div className="w-full min-h-screen relative overflow-hidden">
+                    <div className="noise"></div>
+                    
+                    {view === 'landing' && (
+                        <>
+                            <Navbar onSignInClick={handleSignInClick} onLogoClick={handleLogoClick} />
+                            <LandingPage onStart={handleStart} />
+                        </>
+                    )}
+                    
+                    {view === 'signin' && (
+                        <>
+                            <Navbar simple={true} onLogoClick={handleLogoClick} />
+                            <SignInScreen onBack={() => setView('landing')} />
+                        </>
+                    )}
+                    
+                    {view === 'onboarding' && (
+                        <>
+                            {step <= QUESTIONS.length && (
+                                <QuestionScreen 
+                                    questionData={QUESTIONS[step - 1]} 
+                                    onAnswer={handleAnswer} 
+                                    currentStep={step - 1}
+                                    totalSteps={QUESTIONS.length}
+                                    scores={scores}
+                                />
+                            )}
+                            {step > QUESTIONS.length && (
+                                <FinalScreen 
+                                    scores={scores} 
+                                    onUnlock={handleUnlock}
+                                />
+                            )}
+                        </>
+                    )}
+
+                    {view === 'payment' && (
+                        <>
+                            <Navbar simple={true} onLogoClick={handleLogoClick} />
+                            <PaymentScreen dominantArchetype={dominantArchetype} onPaymentSuccess={handlePaymentSuccess} />
+                        </>
+                    )}
+
+                    {view === 'result' && (
+                        <ResultScreen 
+                            dominantArchetype={dominantArchetype}
+                            scores={scores}
+                            onRestart={handleRestart}
+                        />
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+
+</body></html>
